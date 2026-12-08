@@ -18,8 +18,8 @@
 
   --txt-hi:   #26251f;
   --txt-mid:  #3d3b34;
-  --txt-lo:   #69665d;
-  --txt-muted:#777267;
+  --txt-lo:   #565249;
+  --txt-muted:#5c584e;
 
   --green:  #416c4b;
   --blue:   #356b78;
@@ -73,7 +73,7 @@ html, body {
 /* ── Hlavička ───────────────────────────────────────────────── */
 .sidebar-header {
   flex-shrink: 0;
-  padding: 18px 20px 14px;
+  padding: 14px 18px 12px;
   background: linear-gradient(180deg, rgba(245,158,11,0.07) 0%, transparent 100%);
   border-bottom: 1px solid var(--border);
 }
@@ -82,7 +82,7 @@ html, body {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
 }
 
 .brand-title-wrap {
@@ -119,7 +119,7 @@ html, body {
 .action-bar {
   display: flex;
   gap: 8px;
-  margin-bottom: 12px;
+  margin-bottom: 9px;
 }
 
 .btn-action {
@@ -184,6 +184,45 @@ html, body {
   display: none;
 }
 
+/* ── Dropdown filtry (typ podniku & typ piva) ────────────────── */
+.filter-selects {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.filter-select {
+  width: 100%;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: 7px 10px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--txt-mid);
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+}
+
+.filter-select:hover,
+.filter-select:focus {
+  border-color: var(--gold);
+  color: var(--txt-hi);
+}
+
+.filter-select.is-active {
+  border-color: var(--gold);
+  background: var(--gold-dim);
+  color: var(--gold-light);
+}
+
+.filter-select option {
+  background: var(--bg-sidebar);
+  color: var(--txt-hi);
+}
+
 /* ── Filter chips ────────────────────────────────────────────── */
 .filter-chips {
   display: flex;
@@ -223,7 +262,27 @@ html, body {
   font-size: 0.78rem;
   color: var(--txt-lo);
 }
+.list-meta-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
 .list-count strong { color: var(--txt-hi); }
+.reset-filters-btn {
+  background: var(--gold-dim);
+  border: 1px solid var(--border-gold);
+  color: var(--gold-light);
+  border-radius: 20px;
+  padding: 2px 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: filter 0.15s;
+}
+.reset-filters-btn:hover { filter: brightness(1.12); }
+.reset-filters-btn[hidden] { display: none; }
 .sort-select {
   background: transparent; border: none;
   color: var(--txt-lo); font-size: 0.78rem; font-weight: 600;
@@ -681,9 +740,21 @@ html, body {
   }
   .map-container { flex: 1 1 auto; min-height: 0; height: auto; width: 100vw; }
   .detail-drawer { width: 100vw; }
-  .map-stats-pill { display: none; }
-  .app-container.mobile-list-open .sidebar { height: 82vh; height: 82dvh; flex-basis: 82vh; flex-basis: 82dvh; }
-  .app-container.mobile-list-open .map-container { flex: 0 0 18vh; flex-basis: 18dvh; }
+  .map-stats-pill {
+    bottom: 12px;
+    left: 10px;
+    padding: 5px 10px;
+    gap: 8px;
+    font-size: 0.7rem;
+  }
+  .app-container.mobile-list-open .sidebar {
+    height: 100vh;
+    height: 100dvh;
+    flex-basis: 100vh;
+    flex-basis: 100dvh;
+    border-top: none;
+  }
+  .app-container.mobile-list-open .map-container { display: none; }
   .sidebar-header,
   .list-meta,
   .pubs-list { display: none; }
@@ -699,6 +770,9 @@ html, body {
     overscroll-behavior-y: contain;
     touch-action: pan-y;
   }
+  .chip { min-height: 36px; padding: 6px 11px; font-size: 0.78rem; }
+  .filter-select { min-height: 38px; font-size: 0.82rem; }
+  .reset-filters-btn { min-height: 30px; padding: 4px 10px; }
 }
 
 @media (max-width: 520px) {
@@ -707,18 +781,27 @@ html, body {
   .brand-title-wrap { gap: 8px; }
   .brand-icon { width: 48px; height: 48px; }
   .brand-title { font-size: 0.98rem; }
-  .brand-subtitle { font-size: 0.68rem; }
+  .brand-subtitle { font-size: 0.72rem; }
   .action-bar { gap: 6px; margin-bottom: 6px; }
-  .btn-action { gap: 4px; padding: 6px 8px; font-size: 0.76rem; }
+  .btn-action { gap: 4px; padding: 8px 10px; font-size: 0.78rem; min-height: 36px; }
   .search-wrapper { margin-bottom: 6px; }
-  .search-input { padding-top: 7px; padding-bottom: 7px; font-size: 0.82rem; }
-  .chip { padding: 4px 8px; font-size: 0.7rem; }
-  .list-meta { padding: 6px 12px; font-size: 0.72rem; }
-  .pubs-list { padding: 8px 10px 16px; gap: 7px; }
-  .pub-card { padding: 10px 12px; }
-  .pub-quote, .pub-card .pub-tags { display: none; }
+  .search-input { padding-top: 8px; padding-bottom: 8px; font-size: 0.84rem; }
+  .list-meta { padding: 6px 12px; font-size: 0.75rem; }
+  .pubs-list { padding: 8px 10px 16px; gap: 8px; }
+  .pub-card { padding: 12px 13px; }
+  .pub-quote {
+    font-size: 0.82rem;
+    line-height: 1.45;
+    -webkit-line-clamp: 2;
+    margin-bottom: 8px;
+  }
+  .pub-card .pub-tags { display: none; }
   .pub-card-footer { justify-content: flex-end; padding-top: 6px; }
   .info-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 390px) {
+  .filter-selects { grid-template-columns: 1fr; }
 }
 
 @media (min-width: 861px) {
@@ -818,6 +901,23 @@ html, body { font-family: Arial, Helvetica, sans-serif; }
   color: var(--txt-lo);
   font-size: 0.78rem;
   font-weight: 500;
+}
+
+/* Viditelný focus pro ovládání klávesnicí */
+.pub-card:focus-visible,
+.chip:focus-visible,
+.btn-action:focus-visible,
+.theme-btn:focus-visible,
+.detail-close-btn:focus-visible,
+.filter-select:focus-visible,
+.sort-select:focus-visible,
+.btn-nav:focus-visible,
+.popup-btn:focus-visible,
+.save-note-btn:focus-visible,
+.reset-filters-btn:focus-visible,
+.mobile-list-toggle:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
 }
 .action-bar .suggest-action:hover {
   border-color: transparent;

@@ -56,22 +56,47 @@
           <button id="search-clear" class="search-clear" title="Vymazat hledání" aria-label="Vymazat hledání">✕</button>
         </div>
 
+        <!-- Filtry podle typu podniku a typu piva -->
+        <div class="filter-selects">
+          <select id="filter-venue" class="filter-select" aria-label="Filtrovat podle typu podniku">
+            <option value="all">Podnik: Vše</option>
+            <option value="hospoda">Hospoda / Pivnice</option>
+            <option value="bar">Bar / Klub</option>
+            <option value="minipivovar">Minipivovar / Vlastní</option>
+            <option value="kavarna">Kavárna</option>
+            <option value="nadrazka">Nádražka</option>
+          </select>
+          <select id="filter-beer" class="filter-select" aria-label="Filtrovat podle typu piva">
+            <option value="all">Pivo: Vše</option>
+            <option value="plzen">Plzeň (Pilsner Urquell)</option>
+            <option value="tank">Tankové pivo</option>
+            <option value="budvar">Budvar</option>
+            <option value="kozel">Kozel</option>
+            <option value="staropramen">Staropramen</option>
+            <option value="craft">Speciály &amp; Craft</option>
+            <option value="dark">Černé / Tmavé</option>
+            <option value="other">Regionální (Březňák, Bernard, Kácov…)</option>
+          </select>
+        </div>
+
         <!-- Rychlé filtry (chips) -->
         <div class="filter-chips">
-          <button class="chip active" data-filter="all">Vše</button>
-          <button class="chip" data-filter="top">Hodnocení 9+</button>
-          <button class="chip" data-filter="tank">Tanková Plzeň</button>
-          <button class="chip" data-filter="cheap">Do 60 Kč</button>
-          <button class="chip" data-filter="center">Centrum</button>
-          <button class="chip" data-filter="garden">Zahrádka</button>
-          <button class="chip" data-filter="underground">Underground</button>
-          <button class="chip" data-filter="hipster">Craft</button>
+          <button class="chip active" data-filter="all" aria-pressed="true">Vše</button>
+          <button class="chip" data-filter="top" aria-pressed="false">Hodnocení 9+</button>
+          <button class="chip" data-filter="cheap" aria-pressed="false">Do 60 Kč</button>
+          <button class="chip" data-filter="center" aria-pressed="false">Centrum</button>
+          <button class="chip" data-filter="garden" aria-pressed="false">Zahrádka</button>
+          <button class="chip" data-filter="underground" aria-pressed="false">Underground</button>
+          <button class="chip" data-filter="student" aria-pressed="false">Studentské</button>
         </div>
       </div>
 
       <!-- Počítadlo a řazení -->
       <div class="list-meta">
-        <div id="pubs-count" class="list-count">Načítám hospody...</div>
+        <div class="list-meta-left">
+          <div id="pubs-count" class="list-count">Načítám hospody...</div>
+          <button id="btn-reset-filters" class="reset-filters-btn" type="button" hidden>Zrušit filtry</button>
+        </div>
         <div>
           <select id="sort-select" class="sort-select" aria-label="Řadit hospody">
             <option value="rating-desc">Nejvyšší hodnocení</option>
@@ -94,8 +119,8 @@
 
       <!-- Přepínač mapových stylů: Světlý / Tmavý režim -->
       <div class="map-theme-toggle">
-        <button class="theme-btn active" data-theme="light">Světlá</button>
-        <button class="theme-btn" data-theme="dark">Tmavá</button>
+        <button class="theme-btn active" data-theme="light" aria-pressed="true">Světlá</button>
+        <button class="theme-btn" data-theme="dark" aria-pressed="false">Tmavá</button>
       </div>
 
       <!-- Legenda hodnocení -->
@@ -103,7 +128,6 @@
         <span><i class="dot-indicator dot-gold"></i> 9 a víc</span>
         <span><i class="dot-indicator dot-amber"></i> 8–8,9</span>
         <span><i class="dot-indicator dot-blue"></i> Méně než 8</span>
-        <span><i class="dot-indicator dot-neutral"></i> Bez hodnocení</span>
       </div>
     </main>
   </div>

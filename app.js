@@ -24,6 +24,8 @@
   let pubs = JSON.parse(JSON.stringify(getFallbackPubs()));
 
   let currentFilter = "all";
+  let currentVenueFilter = "all";
+  let currentBeerFilter = "all";
   let currentSearch = "";
   let currentSort = "rating-desc";
   let activePubId = null;
@@ -43,14 +45,26 @@
 
   // Načtení dat (nejdřív localStorage, pokud tam jsou platná data, jinak fallback)
   function loadPubsData() {
+    const fallback = getFallbackPubs();
+    const fallbackById = new Map(fallback.map((pub) => [pub.id, pub]));
+
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          const savedIds = new Set(parsed.map((pub) => pub && pub.id).filter(Boolean));
-          const newDefaults = getFallbackPubs().filter((pub) => !savedIds.has(pub.id));
-          pubs = parsed.concat(JSON.parse(JSON.stringify(newDefaults)));
+          const merged = parsed
+            .filter((pub) => pub && pub.id && fallbackById.has(pub.id))
+            .map((pub) => {
+              const def = fallbackById.get(pub.id);
+              return {
+                ...def,
+                customUserNote: pub.customUserNote || def.customUserNote
+              };
+            });
+          const savedIds = new Set(merged.map((pub) => pub && pub.id).filter(Boolean));
+          const newDefaults = fallback.filter((pub) => !savedIds.has(pub.id));
+          pubs = merged.concat(JSON.parse(JSON.stringify(newDefaults)));
           return;
         }
       }
@@ -58,7 +72,6 @@
       console.warn("Chyba při čtení localStorage:", e);
     }
 
-    const fallback = getFallbackPubs();
     if (fallback.length > 0) {
       pubs = JSON.parse(JSON.stringify(fallback));
     }
@@ -158,7 +171,9 @@
     }
 
     document.querySelectorAll(".theme-btn").forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.theme === themeKey);
+      const isActive = btn.dataset.theme === themeKey;
+      btn.classList.toggle("active", isActive);
+      btn.setAttribute("aria-pressed", String(isActive));
     });
   }
 
@@ -219,18 +234,24 @@
   }
 
   // Vykreslení / obnovení markerů na mapě
-  function renderMarkers() {
+  function renderMarkers(pubsToRender = pubs) {
     if (!map) return;
 
     // Smazat staré markery
     Object.values(markers).forEach((m) => map.removeLayer(m));
     markers = {};
 
-    pubs.forEach((pub) => {
+    pubsToRender.forEach((pub) => {
       if (!Number.isFinite(pub.lat) || !Number.isFinite(pub.lng)) return;
 
+      const markerLabel = pub.rating
+        ? `${pub.name} (${pub.rating.toLocaleString("cs-CZ")}/10)`
+        : pub.name;
+
       const marker = L.marker([pub.lat, pub.lng], {
-        icon: createMarkerIcon(pub)
+        icon: createMarkerIcon(pub),
+        title: markerLabel,
+        alt: markerLabel
       }).addTo(map);
 
       // Popup s rychlým náhledem
@@ -260,9 +281,86 @@
     });
   }
 
+  function getVenueTypeLabel(venueType) {
+    switch (venueType) {
+      case "hospoda":
+        return "Hospoda / Pivnice";
+      case "bar":
+        return "Bar / Klub";
+      case "minipivovar":
+        return "Minipivovar / Vlastní pivo";
+      case "kavarna":
+        return "Kavárna";
+      case "nadrazka":
+        return "Nádražka";
+      default:
+        return "Hospoda / Pivnice";
+    }
+  }
+
+  function matchesVenueType(pub, venueFilter) {
+    if (venueFilter === "all") return true;
+    if (pub.venueType) {
+      if (venueFilter === "hospoda") {
+        return pub.venueType === "hospoda" || pub.venueType === "minipivovar";
+      }
+      return pub.venueType === venueFilter;
+    }
+
+    const text = getPubText(pub, ["name", "venueType", "atmosphere", "tags", "notes"]);
+    const isBar = /\bbar\b|klub|taneční/i.test(text);
+    const isKavarna = /kavárna|kavárnič/i.test(text);
+    const isNadrazka = /nádraž/i.test(text);
+
+    switch (venueFilter) {
+      case "hospoda":
+        return !isBar && !isKavarna && !isNadrazka;
+      case "bar":
+        return isBar;
+      case "minipivovar":
+        return /minipivovar|pivovar|craft|řemesln|vlastní.*pivo|lokální piva|místní piva/i.test(text);
+      case "kavarna":
+        return isKavarna;
+      case "nadrazka":
+        return isNadrazka;
+      default:
+        return true;
+    }
+  }
+
+  function matchesBeerType(pub, beerFilter) {
+    if (beerFilter === "all") return true;
+    const beerText = getPubText(pub, ["beerType", "beerRating", "notes"]);
+    const beerAndTags = getPubText(pub, ["beerType", "beerRating", "tags", "notes"]);
+
+    switch (beerFilter) {
+      case "plzen":
+        return /plzeň|pilsner urquell/i.test(beerText);
+      case "tank":
+        return /tank/i.test(beerText);
+      case "budvar":
+        return /budvar/i.test(beerText);
+      case "kozel":
+        return /kozel/i.test(beerText);
+      case "staropramen":
+        return /staropramen|staráč/i.test(beerText);
+      case "craft":
+        return /craft|speciál|řemesln|místní piva|moucha|černá paka|kořen|casablanca|x-beer|bašta|vlastní/i.test(beerAndTags);
+      case "dark":
+        return /čern|tmav/i.test(beerText);
+      case "other":
+        return /březňák|bernard|kácov|svijan|radegast/i.test(beerText);
+      default:
+        return true;
+    }
+  }
+
   // Filtrování a řazení
   function getFilteredPubs() {
     return pubs.filter((pub) => {
+      if (!matchesVenueType(pub, currentVenueFilter)) return false;
+      if (!matchesBeerType(pub, currentBeerFilter)) return false;
+
       const notes = getPubNotes(pub);
       const tags = getPubTags(pub);
       const details = getPubText(pub, ["atmosphere", "tags", "notes"]);
@@ -276,7 +374,7 @@
           matchesFilter = getPubText(pub, ["beerType", "notes"]).includes("tank");
           break;
         case "cheap":
-          matchesFilter = /38|50|levn|lidov/i.test(getPubText(pub, ["priceLevel", "notes"]));
+          matchesFilter = /38|40|45|50|55|levn|lidov/i.test(getPubText(pub, ["priceLevel", "beerRating", "notes"]));
           break;
         case "center":
           matchesFilter = /Staré Město|Malá Strana|Hradčany/.test(pub.district || "");
@@ -285,7 +383,10 @@
           matchesFilter = /zahr|dvůr|dvor|teras/i.test(details);
           break;
         case "underground":
-          matchesFilter = /pajzl|underground|punk|rock|stoj|nádraž/i.test(details);
+          matchesFilter = /pajzl|underground|punk|rock|stoj|nádraž|podzem/i.test(details);
+          break;
+        case "student":
+          matchesFilter = /student|medik|kolej|zašívárna/i.test(details);
           break;
         case "hipster":
           matchesFilter = /hipster|craft|speciál|kohout/i.test(details);
@@ -332,11 +433,36 @@
     });
   }
 
+  function fitMapToPubs(pubsList) {
+    if (!map || !Array.isArray(pubsList) || pubsList.length === 0) return;
+    const coords = pubsList
+      .filter((pub) => Number.isFinite(pub.lat) && Number.isFinite(pub.lng))
+      .map((pub) => [pub.lat, pub.lng]);
+    if (coords.length === 0) return;
+    if (coords.length === 1) {
+      map.flyTo(coords[0], 15, { animate: true, duration: 0.6 });
+      return;
+    }
+    const bounds = L.latLngBounds(coords);
+    map.fitBounds(bounds, { padding: [44, 44], maxZoom: 15, animate: true });
+  }
+
   // Vykreslení seznamu hospod v postranním panelu
-  function renderList() {
+  function renderList(options = {}) {
     const filtered = getFilteredPubs();
     const listEl = document.getElementById("pubs-list");
     const countEl = document.getElementById("pubs-count");
+    const resetBtn = document.getElementById("btn-reset-filters");
+
+    renderMarkers(filtered);
+    if (options.fitMap) {
+      fitMapToPubs(filtered);
+    }
+
+    if (resetBtn) {
+      const hasActiveFilters = currentFilter !== "all" || currentVenueFilter !== "all" || currentBeerFilter !== "all" || currentSearch.trim() !== "";
+      resetBtn.hidden = !hasActiveFilters;
+    }
 
     if (!listEl) return;
 
@@ -393,7 +519,11 @@
 
     // Zvýraznění karty v seznamu
     document.querySelectorAll(".pub-card").forEach(card => {
-      card.classList.toggle("active", card.dataset.id === pubId);
+      const isSelected = card.dataset.id === pubId;
+      card.classList.toggle("active", isSelected);
+      if (isSelected) {
+        card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
     });
 
     // Plynulý přelet mapy
@@ -475,7 +605,7 @@
 
         <div>
           <div class="detail-section-title">
-            <span>Pivo a ceny</span>
+            <span>Pivo, ceny a provoz</span>
           </div>
           <div class="info-grid">
             <div class="info-card">
@@ -485,6 +615,14 @@
             <div class="info-card">
               <div class="info-label">Cenová relace</div>
               <div class="info-value">${escapeHtml(pub.priceLevel || "Neuvedena")}</div>
+            </div>
+            <div class="info-card">
+              <div class="info-label">Typ podniku</div>
+              <div class="info-value">${escapeHtml(getVenueTypeLabel(pub.venueType))}</div>
+            </div>
+            <div class="info-card">
+              <div class="info-label">Otevírací doba</div>
+              <div class="info-value">${escapeHtml(pub.openingHours || "Neuvedena")}</div>
             </div>
           </div>
         </div>
@@ -749,7 +887,7 @@
       searchInput.addEventListener("input", (e) => {
         currentSearch = e.target.value;
         if (searchClear) searchClear.style.display = currentSearch ? "block" : "none";
-        renderList();
+        renderList({ fitMap: true });
       });
     }
 
@@ -758,20 +896,78 @@
         if (searchInput) searchInput.value = "";
         currentSearch = "";
         searchClear.style.display = "none";
-        renderList();
+        renderList({ fitMap: true });
       });
     }
+  }
+
+  function resetAllFilters() {
+    currentFilter = "all";
+    currentVenueFilter = "all";
+    currentBeerFilter = "all";
+    currentSearch = "";
+
+    const searchInput = document.getElementById("search-input");
+    const searchClear = document.getElementById("search-clear");
+    const venueSelect = document.getElementById("filter-venue");
+    const beerSelect = document.getElementById("filter-beer");
+
+    if (searchInput) searchInput.value = "";
+    if (searchClear) searchClear.style.display = "none";
+    if (venueSelect) {
+      venueSelect.value = "all";
+      venueSelect.classList.remove("is-active");
+    }
+    if (beerSelect) {
+      beerSelect.value = "all";
+      beerSelect.classList.remove("is-active");
+    }
+
+    document.querySelectorAll(".chip").forEach((c) => {
+      const isAll = c.dataset.filter === "all";
+      c.classList.toggle("active", isAll);
+      c.setAttribute("aria-pressed", String(isAll));
+    });
+
+    renderList({ fitMap: true });
   }
 
   function bindFilterControls() {
     document.querySelectorAll(".chip").forEach((chip) => {
       chip.addEventListener("click", function () {
-        document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+        document.querySelectorAll(".chip").forEach((c) => {
+          c.classList.remove("active");
+          c.setAttribute("aria-pressed", "false");
+        });
         chip.classList.add("active");
+        chip.setAttribute("aria-pressed", "true");
         currentFilter = chip.dataset.filter;
-        renderList();
+        renderList({ fitMap: true });
       });
     });
+
+    const venueSelect = document.getElementById("filter-venue");
+    if (venueSelect) {
+      venueSelect.addEventListener("change", (e) => {
+        currentVenueFilter = e.target.value;
+        venueSelect.classList.toggle("is-active", currentVenueFilter !== "all");
+        renderList({ fitMap: true });
+      });
+    }
+
+    const beerSelect = document.getElementById("filter-beer");
+    if (beerSelect) {
+      beerSelect.addEventListener("change", (e) => {
+        currentBeerFilter = e.target.value;
+        beerSelect.classList.toggle("is-active", currentBeerFilter !== "all");
+        renderList({ fitMap: true });
+      });
+    }
+
+    const resetBtn = document.getElementById("btn-reset-filters");
+    if (resetBtn) {
+      resetBtn.addEventListener("click", resetAllFilters);
+    }
   }
 
   function bindSortControl() {
